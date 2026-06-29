@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{% block title %}{{ settings.app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">AZ-104 Study Hub</a>
+    {% if user %}
+    <nav aria-label="Primary navigation">
+      <a href="/">Dashboard</a>
+      <a href="/quiz/new">Start quiz</a>
+      <a href="/review">Review</a>
+      <a href="/bank">Question bank</a>
+      <a href="/export/progress">Export</a>
+    </nav>
+    <form method="post" action="/logout" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button ghost" type="submit">Sign out</button>
+    </form>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    Personal revision environment. Legacy, incomplete, and visual source questions are quarantined; source-derived candidates remain clearly labelled.
+  </footer>
+</body>
+</html>

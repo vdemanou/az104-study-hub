@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Review · AZ-104 Study Hub{% endblock %}
+{% block content %}
+<section class="hero"><div><p class="eyebrow">Spaced repetition</p><h1>{{ due }} questions due</h1><p>Incorrect answers return sooner; repeated correct answers receive longer intervals.</p></div><a class="button primary" href="/quiz/new">Start due review</a></section>
+<section class="panel"><h2>Weak questions</h2>{% if weak %}<div class="simple-list">{% for item in weak %}<a href="/bank/{{ item.id }}"><span>{{ item.prompt[:130] }}…</span><small>{{ domain_labels.get(item.domain) }} · {{ item.lapses }} lapse(s)</small></a>{% endfor %}</div>{% else %}<p>No weak question recorded yet.</p>{% endif %}</section>
+{% endblock %}

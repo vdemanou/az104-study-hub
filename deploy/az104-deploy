@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 027
+
+readonly APP_ID="az104"
+readonly CONFIG_FILE="/etc/az104/deploy.conf"
+readonly APP_ENV="/etc/az104/app.env"
+readonly DEPLOY_ROOT="/opt/az104"
+readonly REPO_DIR="${DEPLOY_ROOT}/repo"
+readonly RUNTIME_ENV="${DEPLOY_ROOT}/.env.runtime"
+readonly LOCK_FILE="/run/lock/az104-deploy.lock"
+readonly BACKUP_DIR="${DEPLOY_ROOT}/backups"
+
+log() { logger -t az104-deploy -- "app=${APP_ID} $*"; printf '%s\n' "$*"; }
+die() { log "status=failed reason=${1}"; exit 1; }
+
+[[ ${EUID} -eq 0 ]] || die "must_run_as_root"
+[[ "${1:-}" == "$APP_ID" ]] || die "invalid_app_id"
+[[ -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || die "invalid_deploy_config"
+[[ -f "$APP_ENV" && ! -L "$APP_ENV" ]] || die "invalid_app_env"
+
+# shellcheck disable=SC1090
+source "$CONFIG_FILE"
+: "${REPO_URL:?missing REPO_URL}"
+: "${GIT_REF:=main}"
+: "${REGISTRY_IMAGE:?missing REGISTRY_IMAGE}"
+: "${REPO_DEPLOY_KEY:=/root/.ssh/az104_repo_key}"
+: "${COSIGN_VERIFY:=false}"
+: "${COSIGN_PUBLIC_KEY:=/etc/az104/cosign.pub}"
+
+install -d -m 0750 -o root -g root "$DEPLOY_ROOT" "$BACKUP_DIR"
+exec 9>"$LOCK_FILE"
+flock -n 9 || die "deployment_already_running"
+
+export GIT_SSH_COMMAND="ssh -i ${REPO_DEPLOY_KEY} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+
+previous_git_sha=""
+if [[ ! -d "$REPO_DIR/.git" ]]; then
+  log "stage=git action=clone"
+  git clone --filter=blob:none --no-checkout "$REPO_URL" "$REPO_DIR"
+else
+  previous_git_sha="$(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null || true)"
+fi
+
+log "stage=git action=sync ref=${GIT_REF}"
+git -C "$REPO_DIR" fetch --prune origin "$GIT_REF"
+git -C "$REPO_DIR" checkout --detach --force FETCH_HEAD
+git -C "$REPO_DIR" clean -ffdx
+sha="$(git -C "$REPO_DIR" rev-parse HEAD)"
+requested_image="${REGISTRY_IMAGE}:sha-${sha}"
+
+log "stage=image action=pull image=${requested_image}"
+docker pull "$requested_image"
+digest_ref="$(
+  docker image inspect "$requested_image" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+    | grep -F "${REGISTRY_IMAGE}@sha256:" \
+    | head -n 1
+)"
+[[ "$digest_ref" == "${REGISTRY_IMAGE}@sha256:"* ]] || die "image_digest_unavailable"
+
+if [[ "$COSIGN_VERIFY" == "true" ]]; then
+  command -v cosign >/dev/null || die "cosign_not_installed"
+  [[ -r "$COSIGN_PUBLIC_KEY" ]] || die "cosign_public_key_missing"
+  log "stage=image action=verify_signature"
+  cosign verify --key "$COSIGN_PUBLIC_KEY" "$digest_ref" >/dev/null
+fi
+
+previous_runtime=""
+[[ -f "$RUNTIME_ENV" ]] && previous_runtime="$(cat "$RUNTIME_ENV")"
+
+backup_name="az104-$(date -u +%Y%m%dT%H%M%SZ).db"
+if docker container inspect az104-app >/dev/null 2>&1; then
+  log "stage=backup action=create file=${backup_name}"
+  docker exec az104-app python - "$backup_name" <<'PY'
+import sqlite3, sys
+name = sys.argv[1]
+source = sqlite3.connect('/data/az104.db')
+target = sqlite3.connect(f'/data/{name}')
+with target:
+    source.backup(target)
+target.close(); source.close()
+PY
+  docker cp "az104-app:/data/${backup_name}" "${BACKUP_DIR}/${backup_name}"
+  docker exec az104-app rm -f "/data/${backup_name}"
+  chmod 0600 "${BACKUP_DIR}/${backup_name}"
+fi
+
+runtime_tmp="$(mktemp "${DEPLOY_ROOT}/.env.runtime.XXXXXX")"
+cat >"$runtime_tmp" <<EOF
+APP_IMAGE=${digest_ref}
+APP_VERSION=${sha}
+VCS_REF=${sha}
+APP_ENV_FILE=${APP_ENV}
+EOF
+chmod 0600 "$runtime_tmp"
+mv -f "$runtime_tmp" "$RUNTIME_ENV"
+
+compose=(docker compose --project-name az104-study-hub --env-file "$APP_ENV" --env-file "$RUNTIME_ENV" -f "$REPO_DIR/compose.yaml")
+log "stage=deploy action=up commit=${sha} image=${digest_ref}"
+if ! "${compose[@]}" up -d --remove-orphans --wait --wait-timeout 120; then
+  log "stage=deploy status=failed action=rollback"
+  if [[ -n "$previous_runtime" && -n "$previous_git_sha" ]]; then
+    git -C "$REPO_DIR" checkout --detach --force "$previous_git_sha" || true
+    git -C "$REPO_DIR" clean -ffdx || true
+    printf '%s\n' "$previous_runtime" > "$RUNTIME_ENV"
+    chmod 0600 "$RUNTIME_ENV"
+    "${compose[@]}" up -d --remove-orphans --wait --wait-timeout 120 || true
+  fi
+  die "health_check_failed"
+fi
+
+find "$BACKUP_DIR" -type f -name 'az104-*.db' -mtime +14 -delete
+# Remove dangling images only; never prune volumes or running images.
+docker image prune -f --filter 'until=168h' >/dev/null || true
+log "stage=deploy status=success commit=${sha} image=${digest_ref}"

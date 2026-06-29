@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Start quiz · AZ-104 Study Hub{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <p class="eyebrow">New session</p>
+  <h1>Choose your revision mode</h1>
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  <form method="post" action="/quiz/new" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <fieldset>
+      <legend>Mode</legend>
+      <label class="choice"><input type="radio" name="mode" value="study" checked><span><strong>Study</strong><small>Immediate correction and rationale.</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="exam"><span><strong>Mock exam</strong><small>50 questions, 100-minute timer, correction at the end.</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="review"><span><strong>Due review</strong><small>Questions scheduled by spaced repetition.</small></span></label>
+    </fieldset>
+    <label>Question count<select name="count"><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option></select></label>
+    <fieldset>
+      <legend>Domains</legend>
+      <p class="muted">Leave all unchecked to use the complete syllabus.</p>
+      {% for key, label in domain_labels.items() %}
+      <label class="choice compact"><input type="checkbox" name="domains" value="{{ key }}"><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <button class="button primary" type="submit">Create session</button>
+  </form>
+</section>
+{% endblock %}

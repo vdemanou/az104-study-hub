@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+readonly ALLOWED_COMMAND="az104"
+readonly ORIGINAL_COMMAND="${SSH_ORIGINAL_COMMAND:-}"
+
+logger -t az104-deploy-wrapper -- "event=request remote=${SSH_CONNECTION%% *} command=${ORIGINAL_COMMAND@Q}"
+
+if [[ "$ORIGINAL_COMMAND" != "$ALLOWED_COMMAND" ]]; then
+  logger -t az104-deploy-wrapper -- "event=deny reason=invalid_command"
+  printf 'Access denied.\n' >&2
+  exit 126
+fi
+
+exec sudo -n /usr/local/sbin/az104-deploy "$ALLOWED_COMMAND"

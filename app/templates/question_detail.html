@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Question detail · AZ-104 Study Hub{% endblock %}
+{% block content %}
+<article class="panel question-detail">
+  <div class="question-meta"><span>{{ domain_labels.get(question.domain) }}</span><span class="badge">{{ question.status.replace('_',' ') }}</span><span>{{ question.source_id }}</span></div>
+  <h1>{{ question.prompt|e|replace('\n', '<br>')|safe }}</h1>
+  {% for image in question.image_paths %}<img class="question-image" src="/question-images/{{ image }}" alt="Question exhibit">{% endfor %}
+  <ol class="option-list">{% for option in question.options %}<li><strong>{{ option.key }}.</strong> {{ option.text }}</li>{% endfor %}</ol>
+  <div class="feedback"><p><strong>Correct answer:</strong> {{ question.correct_answers|join(', ') or question.answer_text }}</p><p>{{ question.explanation|e|replace('\n','<br>')|safe }}</p></div>
+  {% if question.stale_flags %}<div class="alert warning"><strong>Freshness flags:</strong> {{ question.stale_flags|join(', ') }}</div>{% endif %}
+  {% if question.references %}<div class="references">{% for ref in question.references %}<a href="{{ ref }}" rel="noopener noreferrer" target="_blank">{{ ref }}</a>{% endfor %}</div>{% endif %}
+  <form method="post" action="/bank/{{ question.id }}/bookmark" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Personal note<textarea name="note" rows="4">{{ bookmark.note if bookmark else '' }}</textarea></label>
+    <button class="button" type="submit">{{ 'Save note' if bookmark else 'Bookmark question' }}</button>
+  </form>
+</article>
+{% endblock %}

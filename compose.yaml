@@ -1,0 +1,90 @@
+name: az104-study-hub
+
+services:
+  app:
+    image: ${APP_IMAGE:-az104-study-hub:local}
+    build:
+      context: .
+      target: runtime
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
+        VCS_REF: ${VCS_REF:-local}
+    container_name: az104-app
+    restart: unless-stopped
+    env_file:
+      - ${APP_ENV_FILE:-.env}
+    volumes:
+      - az104_data:/data
+    secrets:
+      - session_secret
+      - admin_password
+    networks:
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 160
+    mem_limit: 768m
+    cpus: 1.50
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2.11.4-alpine
+    container_name: az104-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-az.thefountainlaw.com}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - backend
+      - edge
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 192m
+    cpus: 0.50
+
+networks:
+  backend:
+    driver: bridge
+    internal: true
+  edge:
+    driver: bridge
+
+volumes:
+  az104_data:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  session_secret:
+    file: ${SESSION_SECRET_FILE_HOST:-./secrets/session_secret}
+  admin_password:
+    file: ${ADMIN_PASSWORD_FILE_HOST:-./secrets/admin_password}

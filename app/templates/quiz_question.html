@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Question {{ position }} · AZ-104 Study Hub{% endblock %}
+{% block content %}
+<section class="quiz-shell" data-exam-timer="{{ exam_seconds_remaining if attempt.mode == 'exam' else '' }}" data-finish-form="finish-form">
+  <div class="quiz-header">
+    <div><span class="badge">{{ attempt.mode|title }}</span><strong>Question {{ position }} of {{ attempt.total }}</strong></div>
+    {% if attempt.mode == 'exam' %}<div class="timer" id="timer" aria-live="polite">100:00</div>{% endif %}
+  </div>
+  <progress class="progress large" max="100" value="{{ (position / attempt.total * 100)|round }}">{{ (position / attempt.total * 100)|round }}%</progress>
+  <article class="question-card">
+    <div class="question-meta">
+      <span>{{ domain_labels.get(question.domain, question.domain) }}</span>
+      <span class="badge {{ 'warning' if question.status != 'curated' else 'success' }}">{{ question.status.replace('_', ' ') }}</span>
+    </div>
+    {% if question.status != 'curated' %}
+    <div class="alert warning"><strong>Source-derived candidate:</strong> this answer has not been manually revalidated against the current Microsoft documentation.</div>
+    {% endif %}
+    <h1>{{ question.prompt|e|replace('\n', '<br>')|safe }}</h1>
+    {% for image in question.image_paths %}<img class="question-image" src="/question-images/{{ image }}" alt="Question exhibit">{% endfor %}
+    <form method="post" action="/quiz/{{ attempt.id }}/answer" class="answers">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="position" value="{{ position }}">
+      {% for option in question.options %}
+      <label class="answer-option {% if show_feedback and option.key in question.correct_answers %}correct{% elif show_feedback and option.key in attempt_question.submitted_answer %}incorrect{% endif %}">
+        <input
+          type="{{ 'checkbox' if question.question_type == 'multiple' else 'radio' }}"
+          name="answers"
+          value="{{ option.key }}"
+          {% if option.key in attempt_question.submitted_answer %}checked{% endif %}
+          {% if show_feedback %}disabled{% endif %}
+          {% if question.question_type != 'multiple' %}required{% endif %}
+        >
+        <span class="answer-key">{{ option.key }}</span><span>{{ option.text }}</span>
+      </label>
+      {% endfor %}
+      {% if not show_feedback %}<button class="button primary" type="submit">Submit answer</button>{% endif %}
+    </form>
+    {% if show_feedback %}
+    <div class="feedback {{ 'success-box' if attempt_question.is_correct else 'error-box' }}">
+      <h2>{{ 'Correct' if attempt_question.is_correct else 'Incorrect' }}</h2>
+      <p><strong>Expected:</strong> {{ question.correct_answers|join(', ') }}</p>
+      <p>{{ question.explanation|e|replace('\n', '<br>')|safe }}</p>
+      {% if question.references %}<div class="references"><strong>References</strong>{% for ref in question.references %}<a href="{{ ref }}" rel="noopener noreferrer" target="_blank">{{ ref }}</a>{% endfor %}</div>{% endif %}
+    </div>
+    {% if position < attempt.total %}<a class="button primary" href="/quiz/{{ attempt.id }}?position={{ position + 1 }}">Next question</a>{% else %}
+    <form method="post" action="/quiz/{{ attempt.id }}/finish"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button primary" type="submit">Finish session</button></form>{% endif %}
+    {% endif %}
+  </article>
+  {% if attempt.mode == 'exam' %}
+  <form id="finish-form" method="post" action="/quiz/{{ attempt.id }}/finish" class="finish-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="button danger" type="submit">Finish exam now</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

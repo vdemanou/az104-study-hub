@@ -1,0 +1,23 @@
+[Unit]
+Description=AZ-104 Study Hub Compose stack
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/az104/repo/compose.yaml
+ConditionPathExists=/opt/az104/.env.runtime
+ConditionPathExists=/etc/az104/app.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/az104/repo
+EnvironmentFile=/etc/az104/app.env
+EnvironmentFile=/opt/az104/.env.runtime
+ExecStart=/usr/bin/docker compose --project-name az104-study-hub -f /opt/az104/repo/compose.yaml up -d --remove-orphans --wait --wait-timeout 120
+ExecReload=/usr/bin/docker compose --project-name az104-study-hub -f /opt/az104/repo/compose.yaml up -d --remove-orphans --wait --wait-timeout 120
+ExecStop=/usr/bin/docker compose --project-name az104-study-hub -f /opt/az104/repo/compose.yaml down
+TimeoutStartSec=180
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

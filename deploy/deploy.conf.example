@@ -1,0 +1,6 @@
+REPO_URL=git@github.com:OWNER/az104-study-hub.git
+GIT_REF=main
+REGISTRY_IMAGE=ghcr.io/OWNER/az104-study-hub
+REPO_DEPLOY_KEY=/root/.ssh/az104_repo_key
+COSIGN_VERIFY=false
+COSIGN_PUBLIC_KEY=/etc/az104/cosign.pub

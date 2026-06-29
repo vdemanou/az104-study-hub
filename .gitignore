@@ -1,0 +1,38 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.crt
+
+# Application data
+*.db
+*.db-shm
+*.db-wal
+backups/
+artifacts/
+coverage.xml
+htmlcov/
+.coverage
+
+# Private question bank
+data/imported_questions.jsonl
+data/private/
+private-data/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

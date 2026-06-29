@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Question bank · AZ-104 Study Hub{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">Content inventory</p><h1>Question bank</h1></div><strong>{{ total }} questions</strong></div>
+  <form method="get" class="filters">
+    <input name="query" value="{{ query }}" placeholder="Search prompt">
+    <select name="domain"><option value="">All domains</option>{% for key, label in domain_labels.items() %}<option value="{{ key }}" {% if domain == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <select name="status_filter"><option value="">All statuses</option>{% for value in ['curated','candidate','needs_review','legacy'] %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ value.replace('_',' ')|title }}</option>{% endfor %}</select>
+    <button class="button" type="submit">Filter</button>
+  </form>
+  <div class="simple-list">
+    {% for item in questions %}
+    <a href="/bank/{{ item.id }}"><span>{{ item.prompt[:180] }}{% if item.prompt|length > 180 %}…{% endif %}</span><small>{{ domain_labels.get(item.domain) }} · {{ item.question_type }} · {{ item.status.replace('_',' ') }}{% if not item.enabled %} · excluded{% endif %}</small></a>
+    {% endfor %}
+  </div>
+  <div class="pagination">{% if page > 1 %}<a class="button ghost" href="?page={{ page-1 }}&domain={{ domain }}&status_filter={{ status_filter }}&query={{ query }}">Previous</a>{% endif %}<span>Page {{ page }} / {{ pages }}</span>{% if page < pages %}<a class="button ghost" href="?page={{ page+1 }}&domain={{ domain }}&status_filter={{ status_filter }}&query={{ query }}">Next</a>{% endif %}</div>
+</section>
+{% endblock %}

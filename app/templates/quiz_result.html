@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Result · AZ-104 Study Hub{% endblock %}
+{% block content %}
+<section class="hero result-hero">
+  <div><p class="eyebrow">Session complete</p><h1>{{ summary.percentage }}%</h1><p>{{ summary.score }} correct out of {{ summary.total }} · {{ (summary.duration_seconds or 0) // 60 }} minutes</p></div>
+  <a class="button primary" href="/quiz/new">Start another session</a>
+</section>
+<section class="panel">
+  <h2>Detailed correction</h2>
+  <div class="result-list">
+  {% for item in summary.questions %}
+    <details class="result-item {{ 'ok' if item.is_correct else 'ko' }}">
+      <summary><span>{{ item.position }}.</span><span>{{ item.prompt[:150] }}{% if item.prompt|length > 150 %}…{% endif %}</span><strong>{{ 'Correct' if item.is_correct else 'Incorrect' }}</strong></summary>
+      <div>
+        {% if item.status != 'curated' %}<div class="alert warning"><strong>Source-derived candidate:</strong> verify sensitive details against the linked Microsoft documentation.</div>{% endif %}
+        <p><strong>Your answer:</strong> {{ item.submitted_answer|join(', ') or 'No answer' }}</p>
+        <p><strong>Expected:</strong> {{ item.correct_answers|join(', ') }}</p>
+        <p>{{ item.explanation|e|replace('\n', '<br>')|safe }}</p>
+        {% for ref in item.references %}<a href="{{ ref }}" rel="noopener noreferrer" target="_blank">{{ ref }}</a>{% endfor %}
+      </div>
+    </details>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily AZ-104 Study Hub database backup
+
+[Timer]
+OnCalendar=*-*-* 03:20:00
+RandomizedDelaySec=20m
+Persistent=true
+Unit=az104-backup.service
+
+[Install]
+WantedBy=timers.target

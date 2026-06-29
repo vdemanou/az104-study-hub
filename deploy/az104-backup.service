@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup AZ-104 Study Hub database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/az104-backup
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -1,0 +1,22 @@
+{
+  "exam": "AZ-104 Microsoft Azure Administrator",
+  "effective_date": "2026-04-17",
+  "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-104",
+  "duration_minutes": 100,
+  "passing_score": 700,
+  "domains": [
+    {"id": "identities_governance", "name": "Manage Azure identities and governance", "weight_min": 20, "weight_max": 25},
+    {"id": "storage", "name": "Implement and manage storage", "weight_min": 15, "weight_max": 20},
+    {"id": "compute", "name": "Deploy and manage Azure compute resources", "weight_min": 20, "weight_max": 25},
+    {"id": "networking", "name": "Implement and manage virtual networking", "weight_min": 15, "weight_max": 20},
+    {"id": "monitoring_backup", "name": "Monitor and maintain Azure resources", "weight_min": 10, "weight_max": 15}
+  ],
+  "recent_focus": [
+    "ARM templates and Bicep files",
+    "Encryption at host for Azure virtual machines",
+    "Azure Container Apps",
+    "Private endpoints for Azure PaaS",
+    "Azure Backup vaults",
+    "Azure Monitor alert processing rules"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+    email {$ACME_EMAIL}
+    admin off
+    servers {
+        protocols h1 h2 h3
+    }
+}
+
+{$DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Cross-Origin-Opener-Policy "same-origin"
+        Cross-Origin-Resource-Policy "same-origin"
+        X-Robots-Tag "noindex, nofollow"
+        -Server
+    }
+
+    @sensitive path /login /logout /export/*
+    header @sensitive Cache-Control "no-store"
+
+    reverse_proxy app:8000 {
+        health_uri /healthz
+        health_interval 30s
+        health_timeout 5s
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}
